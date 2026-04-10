@@ -1,0 +1,242 @@
+// server.js or app.js
+// Forced restart to load new routes
+const express = require('express');
+const dotenv = require('dotenv');
+dotenv.config();
+const connectDB = require('./config/db');
+const tenantIdentification = require('./middlewares/tenantMiddleware');
+const checkModuleEnabled = require('./middlewares/checkModuleEnabled');
+const masterRoutes = require('./routes/masterRoutes');
+const authRoutes = require('./routes/authRoutes');
+const productRoutes = require('./routes/productRoutes');
+const uploadRoutes = require('./routes/uploadRoutes'); // Make sure this path is correct
+const userManagementRoutes = require('./routes/userManagementroutes');
+const supplierRoutes = require('./routes/supplierRoutes');
+const customerRoutes = require('./routes/customerRoutes');
+const billRoutes = require('./routes/billRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
+const purchaseRoutes = require('./routes/purchaseRoutes');
+const inwardRoutes = require('./routes/inwardRoutes');
+const productBatchRoutes = require('./routes/productBatchRoutes');
+const rentalRoutes = require('./routes/rentalRoutes');
+const rentalInwardRoutes = require('./routes/rentalInwardRoutes');
+const rentalProductRoutes = require('./routes/rentalProductRoutes');
+const rentalSupplierRoutes = require('./routes/rentalSupplierRoutes');
+const rentalCustomerRoutes = require('./routes/rentalCustomerRoutes');
+const rentalCategoryRoutes = require('./routes/rentalCategoryRoutes');
+const productItemRoutes = require('./routes/productItemRoutes');
+const rentalInventoryItemRoutes = require('./routes/rentalInventoryItemRoutes');
+const accessoryRoutes = require('./routes/accessoryRoutes');
+const reportRoutes = require('./routes/reportRoutes');
+const serviceRecordRoutes = require('./routes/serviceRecordRoutes');
+const serviceAlertRoutes = require('./routes/serviceAlertRoutes');
+const paymentAccountRoutes = require('./routes/paymentAccountRoutes');
+const supplierReportRoutes = require('./routes/supplierReportRoutes');
+const { scheduleNotificationCleanup } = require('./utils/notificationCleanup');
+const { initializeRentalScheduler } = require('./utils/rentalScheduler');
+const cors = require("cors");
+const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const mongoSanitize = require('express-mongo-sanitize');
+
+const app = express();
+
+// Connect to database FIRST
+connectDB();
+require('./config/firebaseAdmin');
+
+// CORS config - MUST BE BEFORE HELMET
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
+  'http://localhost:5000',
+  'https://singular-macaron-6dafc7.netlify.app',
+  'https://singular-macaron-6dafc7.netlify.app/',
+  'https://rental.sbbstest.in'
+];
+
+// Enhanced CORS configuration
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) {
+      console.log('No origin - allowing request');
+      return callback(null, true);
+    }
+
+    // Normalize origin by removing trailing slash for consistent comparison
+    const normalizedOrigin = origin.endsWith('/') ? origin.slice(0, -1) : origin;
+
+    // Check if origin is in allowed origins
+    if (allowedOrigins.includes(normalizedOrigin) ||
+      allowedOrigins.includes(normalizedOrigin + '/')) {
+      console.log('CORS allowed for origin:', normalizedOrigin);
+      return callback(null, true);
+    }
+
+    // In development, allow all origins for easier testing
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('Development mode - allowing origin:', normalizedOrigin);
+      return callback(null, true);
+    }
+
+    console.log('CORS blocked for origin:', normalizedOrigin);
+    return callback(new Error(`Not allowed by CORS. Origin: ${normalizedOrigin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'x-csrf-token',
+    'X-Requested-With',
+    'Accept',
+    'Origin',
+    'x-tenant-id'
+  ],
+  exposedHeaders: ['x-csrf-token', 'set-cookie'],
+  optionsSuccessStatus: 204,
+  preflightContinue: false,
+  maxAge: 600 // 10 minutes
+};
+
+// Apply CORS middleware FIRST - must be before helmet and routes
+app.use(cors(corsOptions));
+
+// Security middleware - Configure helmet to work with CORS
+app.use(helmet({
+  crossOriginResourcePolicy: false, // Disable CORP to allow CORS
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
+}));
+
+// Rate limiting - More lenient for development
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 500, // Increased from 100 to 500 requests per windowMs
+  message: 'Too many requests from this IP, please try again after 15 minutes',
+  skip: (req) => {
+    // Skip rate limiting in development
+    return process.env.NODE_ENV !== 'production';
+  }
+});
+app.use(limiter);
+
+
+// Middleware
+app.use(express.json({ limit: '10mb' })); // Increase limit for file uploads
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(cookieParser());
+
+// Handle preflight requests explicitly
+app.options('*', cors(corsOptions));
+
+// Routes - ORDER MATTERS!
+app.use('/api/master', masterRoutes);
+
+// --- ALL ROUTES BEYOND THIS POINT REQUIRE A TENANT HEADER ---
+app.use(tenantIdentification);
+
+app.use('/api/auth', authRoutes);
+app.use('/api/upload', uploadRoutes); // This should come before other routes
+app.use('/api/users', userManagementRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/reports', reportRoutes);
+
+// --- MODULE: Product Sales & Billing ---
+// products & categories are also needed by the accessories module (selling accessories)
+app.use('/api/products', checkModuleEnabled(['product_sales', 'accessories']), productRoutes);
+app.use('/api/categories', checkModuleEnabled(['product_sales', 'accessories']), categoryRoutes);
+app.use('/api/customers', checkModuleEnabled(['product_sales', 'accessories']), customerRoutes);
+app.use('/api/bills', checkModuleEnabled(['product_sales', 'rentals_core']), billRoutes);
+
+// --- MODULE: Purchase & Inward ---
+app.use('/api/suppliers', checkModuleEnabled('purchase_inward'), supplierRoutes); // Used for purchase/inward usually
+app.use('/api/purchases', checkModuleEnabled('purchase_inward'), purchaseRoutes);
+app.use('/api/inwards', checkModuleEnabled('purchase_inward'), inwardRoutes);
+app.use('/api/product-batches', checkModuleEnabled('purchase_inward'), productBatchRoutes);
+app.use('/api/product-items', checkModuleEnabled('purchase_inward'), productItemRoutes);
+
+// --- MODULE: Rentals Core ---
+app.use('/api/rentals', checkModuleEnabled('rentals_core'), rentalRoutes);
+
+// --- MODULE: Rental Products & Inventory ---
+app.use('/api/rental-products', checkModuleEnabled('rental_products'), rentalProductRoutes);
+app.use('/api/rental-inventory-items', checkModuleEnabled('rental_products'), rentalInventoryItemRoutes);
+app.use('/api/rental-inwards', checkModuleEnabled('rental_products'), rentalInwardRoutes);
+app.use('/api/rental-categories', checkModuleEnabled('rental_products'), rentalCategoryRoutes);
+
+// --- MODULE: Rental Suppliers & Vendors ---
+app.use('/api/rental-suppliers', checkModuleEnabled('rental_suppliers'), rentalSupplierRoutes);
+app.use('/api/supplier-reports', checkModuleEnabled('rental_suppliers'), supplierReportRoutes);
+
+// --- MODULE: Rental Customers ---
+app.use('/api/rental-customers', checkModuleEnabled('rental_customers'), rentalCustomerRoutes);
+
+// --- MODULE: Accessories ---
+app.use('/api/accessories', checkModuleEnabled('accessories'), accessoryRoutes);
+const accessoryInwardRoutes = require('./routes/accessoryInwardRoutes');
+app.use('/api/accessory-inward', checkModuleEnabled('accessories'), accessoryInwardRoutes);
+
+// --- MODULE: Service & Maintenance ---
+app.use('/api/service-records', checkModuleEnabled('service_maintenance'), serviceRecordRoutes);
+app.use('/api/service-alerts', checkModuleEnabled('service_maintenance'), serviceAlertRoutes);
+
+// --- MODULE: Payment Accounts ---
+app.use('/api/payment-accounts', checkModuleEnabled('payment_accounts'), paymentAccountRoutes);
+
+// Add a test route to verify upload endpoint
+app.get('/api/test', (req, res) => {
+  res.json({ message: 'Server is working' });
+});
+
+// Error handling middleware
+app.use((error, req, res, next) => {
+  console.error('Server Error:', error);
+  res.status(500).json({
+    message: 'Something went wrong!',
+    error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+  });
+});
+const PORT = process.env.PORT || 5000;
+
+// Function to find an available port
+const findAvailablePort = (startPort) => {
+  return new Promise((resolve) => {
+    const server = require('net').createServer();
+
+    server.listen(startPort, () => {
+      server.close();
+      resolve(startPort);
+    });
+
+    server.on('error', () => {
+      resolve(findAvailablePort(startPort + 1));
+    });
+  });
+};
+
+// Start server with automatic port detection
+const startServer = async () => {
+  try {
+    const availablePort = await findAvailablePort(PORT);
+    if (availablePort !== PORT) {
+      console.log(`⚠️  Port ${PORT} is in use, using port ${availablePort} instead`);
+    }
+
+    app.listen(availablePort, () => {
+      console.log(`✅ Server is running @ http://localhost:${availablePort}`);
+      console.log(`📁 Upload endpoint: http://localhost:${availablePort}/api/upload/image`);
+      scheduleNotificationCleanup();
+      initializeRentalScheduler();
+    });
+  } catch (error) {
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
+  }
+};
+
+startServer();

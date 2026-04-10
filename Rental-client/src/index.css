@@ -1,0 +1,401 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Custom Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3b82f6 #1e3a8a;
+  /* blue-500 to blue-900 */
+}
+
+/* For Webkit browsers (Chrome, Safari, etc.) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-track {
+  background: #1e3a8a;
+  /* blue-900 */
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #3b82f6;
+  /* blue-500 */
+  border-radius: 4px;
+  transition: all 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #60a5fa;
+  /* blue-400 */
+  transform: scale(1.1);
+}
+
+/* For Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3b82f6 #1e3a8a;
+  /* blue-500 to blue-900 */
+}
+
+/* For Edge */
+@supports (-ms-ime-align: auto) {
+  * {
+    -ms-overflow-style: -ms-autohiding-scrollbar;
+  }
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.625rem;
+
+  /* Base Colors - Slate */
+  --background: oklch(0.98 0.002 247);
+  /* Slate 50 */
+  --foreground: oklch(0.20 0.03 260);
+  /* Slate 900 */
+
+  /* Card & Surface */
+  --card: oklch(1 0 0);
+  /* White */
+  --card-foreground: oklch(0.20 0.03 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.20 0.03 260);
+
+  /* Primary Brand - Indigo */
+  --primary: oklch(0.45 0.16 270);
+  /* Indigo 600 - Rich & Vibrant */
+  --primary-foreground: oklch(0.98 0.002 247);
+  /* White */
+
+  /* Secondary - Slate Blue */
+  --secondary: oklch(0.92 0.02 255);
+  /* Slate 200 */
+  --secondary-foreground: oklch(0.20 0.03 260);
+
+  /* Muted & Accents */
+  --muted: oklch(0.96 0.01 255);
+  /* Slate 100 */
+  --muted-foreground: oklch(0.55 0.04 255);
+  /* Slate 500 */
+  --accent: oklch(0.96 0.01 255);
+  --accent-foreground: oklch(0.20 0.03 260);
+
+  /* Destructive */
+  --destructive: oklch(0.6 0.18 20);
+  /* Red 600 */
+  --destructive-foreground: oklch(0.98 0 0);
+
+  /* Borders & Inputs */
+  --border: oklch(0.88 0.02 255);
+  /* Slate 200 */
+  --input: oklch(0.88 0.02 255);
+  --ring: oklch(0.45 0.16 270);
+  /* Matches Primary */
+
+  /* Charts */
+  --chart-1: oklch(0.45 0.16 270);
+  --chart-2: oklch(0.55 0.15 250);
+  --chart-3: oklch(0.65 0.12 230);
+  --chart-4: oklch(0.70 0.10 200);
+  --chart-5: oklch(0.80 0.08 180);
+
+  /* Sidebar - Dark & Professional */
+  --sidebar: oklch(0.20 0.03 260);
+  /* Slate 900 */
+  --sidebar-foreground: oklch(0.92 0.01 255);
+  /* Slate 200 */
+  --sidebar-primary: oklch(0.45 0.16 270);
+  /* Indigo 600 */
+  --sidebar-primary-foreground: oklch(1 0 0);
+  /* White */
+  --sidebar-accent: oklch(0.28 0.04 260);
+  /* Slate 800 */
+  --sidebar-accent-foreground: oklch(0.98 0.002 247);
+  --sidebar-border: oklch(0.28 0.04 260);
+  /* Slate 800 */
+  --sidebar-ring: oklch(0.45 0.16 270);
+}
+
+.dark {
+  /* Base Colors - Dark Slate */
+  --background: oklch(0.14 0.02 260);
+  /* Slate 950 */
+  --foreground: oklch(0.98 0.002 247);
+  /* Slate 50 */
+
+  /* Card & Surface */
+  --card: oklch(0.18 0.03 260);
+  /* Slate 900 */
+  --card-foreground: oklch(0.98 0.002 247);
+  --popover: oklch(0.18 0.03 260);
+  --popover-foreground: oklch(0.98 0.002 247);
+
+  /* Primary Brand */
+  --primary: oklch(0.55 0.16 270);
+  /* Indigo 500 - Slightly lighter for dark mode */
+  --primary-foreground: oklch(1 0 0);
+
+  /* Secondary */
+  --secondary: oklch(0.25 0.04 260);
+  /* Slate 800 */
+  --secondary-foreground: oklch(0.98 0.002 247);
+
+  /* Muted */
+  --muted: oklch(0.25 0.04 260);
+  --muted-foreground: oklch(0.65 0.04 255);
+
+  /* Accents */
+  --accent: oklch(0.25 0.04 260);
+  --accent-foreground: oklch(0.98 0.002 247);
+
+  /* Destructive */
+  --destructive: oklch(0.4 0.15 20);
+  --destructive-foreground: oklch(0.98 0 0);
+
+  /* Borders & Inputs */
+  --border: oklch(0.25 0.04 260);
+  --input: oklch(0.25 0.04 260);
+  --ring: oklch(0.40 0.16 270);
+
+  /* Sidebar - Slightly darker */
+  --sidebar: oklch(0.12 0.02 260);
+  /* Nearly Black Slate */
+  --sidebar-foreground: oklch(0.90 0.01 255);
+  --sidebar-primary: oklch(0.55 0.16 270);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.20 0.03 260);
+  --sidebar-accent-foreground: oklch(0.98 0.002 247);
+  --sidebar-border: oklch(0.20 0.03 260);
+  --sidebar-ring: oklch(0.45 0.16 270);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "ss02", "cv01", "cv02", "cv03";
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-bold tracking-tight text-foreground;
+  }
+}
+
+@layer components {
+
+  /* Premium Card Style */
+  .premium-card {
+    @apply bg-card text-card-foreground rounded-xl border border-border shadow-sm transition-all duration-200 hover:shadow-md;
+  }
+
+  /* Premium Input Style */
+  .premium-input {
+    @apply flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200;
+  }
+
+  /* Page Header Layout */
+  .page-header {
+    @apply flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8;
+  }
+
+  /* Section Title */
+  .section-title {
+    @apply text-2xl font-bold tracking-tight text-foreground;
+  }
+
+  /* Badge Styles */
+  .badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
+  }
+
+  .badge-primary {
+    @apply border-transparent bg-primary text-primary-foreground hover:bg-primary/80;
+  }
+
+  .badge-secondary {
+    @apply border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  }
+
+  .badge-outline {
+    @apply text-foreground;
+  }
+
+  /* ── Sidebar accordion animation ── */
+  /* grid-rows-[0fr] and grid-rows-[1fr] enable smooth height transitions */
+  .grid-rows-\[0fr\] {
+    grid-template-rows: 0fr;
+  }
+  .grid-rows-\[1fr\] {
+    grid-template-rows: 1fr;
+  }
+}
+
+/* Custom Toastify Styles */
+:root {
+  --toastify-color-success: #3b82f6; /* Blue-500 */
+}
+
+.Toastify__toast--success {
+  background: var(--toastify-color-success) !important;
+  color: white !important;
+}
+
+.Toastify__toast--success .Toastify__progress-bar {
+  background: #1e40af !important; /* Blue-800 */
+}
+
+.Toastify__toast--success .Toastify__close-button {
+  color: white !important;
+  opacity: 0.8;
+}
+
+.Toastify__toast-icon svg {
+  fill: white !important;
+}
+
+/* Print Styles */
+@media print {
+  /* Hide UI elements that shouldn't be printed */
+  .no-print,
+  aside,
+  header,
+  [role="complementary"],
+  .sidebar,
+  nav,
+  .ToastContainer,
+  button {
+    display: none !important;
+  }
+
+  /* Reset layout for printing */
+  body, 
+  #root,
+  .flex, 
+  main, 
+  .h-screen {
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    background: white !important;
+    color: black !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .min-h-screen {
+    min-height: auto !important;
+  }
+
+  .max-w-5xl {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Remove shadows and adjust borders for print */
+  .shadow, 
+  .shadow-sm, 
+  .shadow-md, 
+  .shadow-lg, 
+  .shadow-xl {
+    box-shadow: none !important;
+  }
+
+  .border,
+  .border-b,
+  .border-t,
+  .border-l,
+  .border-r {
+    border-color: #eee !important;
+  }
+
+  /* Optimize typography for print */
+  body {
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  h1 { font-size: 16pt; margin-bottom: 8pt; }
+  h2 { font-size: 14pt; margin-bottom: 6pt; }
+  h3 { font-size: 12pt; margin-bottom: 4pt; }
+
+  /* Ensure tables print well */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+
+  th, td {
+    border: 1px solid #eee !important;
+    padding: 6pt !important;
+    text-align: left !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  /* Force colors if needed (browser dependent) */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
