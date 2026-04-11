@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 
 const OwnerDashboard = () => {
   const [tenants, setTenants] = useState([]);
@@ -213,7 +213,12 @@ const OwnerDashboard = () => {
             <tbody>
               {tenants.map(tenant => (
                 <tr key={tenant._id} className="border-b border-slate-700/50 hover:bg-slate-700/20 transition-colors group">
-                  <td className="p-6 font-medium text-white">{tenant.name}</td>
+                  <td className="p-6 font-medium text-white">
+                    <Link to={`/owner/tenant/${tenant.tenantId}`} className="hover:text-indigo-400 hover:underline transition-colors flex items-center gap-2">
+                       {tenant.name}
+                       <svg className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                    </Link>
+                  </td>
                   <td className="p-6"><span className="px-3 py-1 bg-slate-900 text-indigo-400 rounded-lg font-mono text-sm border border-slate-700">{tenant.tenantId}</span></td>
                   <td className="p-6 text-slate-400 text-sm font-mono">{tenant.dbName}</td>
                   <td className="p-6 text-slate-400">{new Date(tenant.createdAt).toLocaleDateString()}</td>

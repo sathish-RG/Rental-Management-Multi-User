@@ -2,6 +2,10 @@ const jwt = require('jsonwebtoken');
 const { connectMasterDB, getTenantDB } = require('../config/dbManager');
 const { tenantStorage } = require('../utils/tenantContext');
 const User = require('../models/User');
+const Customer = require('../models/Customer');
+const Bill = require('../models/Bill');
+const Rental = require('../models/Rental');
+const Product = require('../models/Product');
 const { ALL_MODULES } = require('../models/Tenant');
 
 // Generate JWT for master owner
@@ -306,5 +310,110 @@ exports.updateTenantModules = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ message: 'Server error updating modules', error: err.message });
+  }
+};
+
+/**
+ * Get Full Tenant Details (Master Settings + Tenant DB Stats)
+ */
+exports.getTenantDetails = async (req, res) => {
+  const { tenantId } = req.params;
+
+  try {
+    const { Tenant } = await getMasterModels();
+    const tenant = await Tenant.findOne({ tenantId });
+    
+    if (!tenant) {
+      return res.status(404).json({ message: 'Tenant not found' });
+    }
+
+    let stats = {
+      users: 0,
+      customers: 0,
+      bills: 0,
+      rentals: 0,
+      activeRentals: 0,
+      products: 0
+    };
+    let usersList = [];
+
+    try {
+      const tenantConnection = await getTenantDB(tenantId);
+      await new Promise((resolve, reject) => {
+        tenantStorage.run(tenantConnection, async () => {
+           try {
+             usersList = await User.find({}, '-password').sort({ createdAt: -1 });
+             stats.users = usersList.length;
+             stats.customers = await Customer.countDocuments() || 0;
+             stats.bills = await Bill.countDocuments() || 0;
+             stats.rentals = await Rental.countDocuments() || 0;
+             stats.activeRentals = await Rental.countDocuments({ status: 'active' }) || 0;
+             stats.products = await Product.countDocuments() || 0;
+             resolve();
+           } catch (err) {
+             console.error('Tenant Context Stat Query Error:', err);
+             // resolve anyway with zeros
+             resolve();
+           }
+        });
+      });
+    } catch (dbErr) {
+      console.error('Could not connect to tenant DB to get stats:', dbErr);
+    }
+
+    res.status(200).json({
+      success: true,
+      tenantDetails: tenant,
+      stats,
+      usersList
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error fetching tenant details', error: err.message });
+  }
+};
+
+/**
+ * Change a tenant user's password
+ */
+exports.changeTenantUserPassword = async (req, res) => {
+  const { tenantId, userId } = req.params;
+  const { newPassword } = req.body;
+
+  if (!newPassword || newPassword.length < 6) {
+    return res.status(400).json({ message: 'Password must be at least 6 characters' });
+  }
+
+  try {
+    const { Tenant } = await getMasterModels();
+    const existingTenant = await Tenant.findOne({ tenantId });
+    if (!existingTenant) {
+      return res.status(404).json({ message: 'Tenant not found' });
+    }
+
+    const tenantConnection = await getTenantDB(tenantId);
+    let success = false;
+    
+    await new Promise((resolve, reject) => {
+      tenantStorage.run(tenantConnection, async () => {
+         try {
+           const user = await User.findById(userId);
+           if (!user) {
+             return reject(new Error('User not found in tenant database'));
+           }
+           user.password = newPassword;
+           await user.save();
+           success = true;
+           resolve();
+         } catch (err) {
+           reject(err);
+         }
+      });
+    });
+
+    if (success) {
+      res.status(200).json({ success: true, message: 'User password updated successfully' });
+    }
+  } catch (err) {
+    res.status(500).json({ message: err.message || 'Server error updating password' });
   }
 };

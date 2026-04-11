@@ -42,6 +42,7 @@ import { useHasFeature, useFeatures } from './context/FeaturesContext'
 // Owner Admin Pages
 import OwnerLogin from './pages/owner/OwnerLogin'
 import OwnerDashboard from './pages/owner/OwnerDashboard'
+import TenantDetails from './pages/owner/TenantDetails'
 
 /**
  * FeatureRoute — renders children only if the given feature is enabled.
@@ -65,6 +66,7 @@ const router = createBrowserRouter([
   // Owner routes
   { path: '/owner/login', element: <OwnerLogin /> },
   { path: '/owner/dashboard', element: <OwnerDashboard /> },
+  { path: '/owner/tenant/:tenantId', element: <TenantDetails /> },
 
   // Protected tenant routes (wrapped in Layout)
   {
