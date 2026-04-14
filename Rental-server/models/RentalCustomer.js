@@ -91,13 +91,17 @@ const rentalCustomerSchema = new mongoose.Schema({
 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const RentalCustomerProxy = new Proxy(function() {}, {
   construct(target, args) {
     const Model = getTenantModel('RentalCustomer', rentalCustomerSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return rentalCustomerSchema;
     const Model = getTenantModel('RentalCustomer', rentalCustomerSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
 });
+
+RentalCustomerProxy.schema = rentalCustomerSchema;
+module.exports = RentalCustomerProxy;

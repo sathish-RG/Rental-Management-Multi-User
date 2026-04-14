@@ -26,13 +26,20 @@ notificationSettingSchema.statics.getSingleton = async function () {
 };
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const NotificationSettingProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('NotificationSetting', notificationSettingSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return notificationSettingSchema;
+
     const Model = getTenantModel('NotificationSetting', notificationSettingSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+NotificationSettingProxy.schema = notificationSettingSchema;
+module.exports = NotificationSettingProxy;

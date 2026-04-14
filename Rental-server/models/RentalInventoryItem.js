@@ -191,13 +191,20 @@ rentalInventoryItemSchema.pre('save', async function (next) {
 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const RentalInventoryItemProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('RentalInventoryItem', rentalInventoryItemSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return rentalInventoryItemSchema;
+
     const Model = getTenantModel('RentalInventoryItem', rentalInventoryItemSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+RentalInventoryItemProxy.schema = rentalInventoryItemSchema;
+module.exports = RentalInventoryItemProxy;

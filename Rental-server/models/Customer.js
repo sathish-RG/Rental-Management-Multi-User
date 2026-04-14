@@ -124,13 +124,20 @@ customerSchema.virtual('bills', {
 
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const CustomerProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Customer', customerSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return customerSchema;
+
     const Model = getTenantModel('Customer', customerSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+CustomerProxy.schema = customerSchema;
+module.exports = CustomerProxy;

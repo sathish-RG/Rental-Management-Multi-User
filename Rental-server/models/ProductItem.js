@@ -54,13 +54,20 @@ productItemSchema.index({ productId: 1, status: 1 });
 // uniqueIdentifier index is already created by unique: true in schema
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const ProductItemProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('ProductItem', productItemSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return productItemSchema;
+
     const Model = getTenantModel('ProductItem', productItemSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+ProductItemProxy.schema = productItemSchema;
+module.exports = ProductItemProxy;

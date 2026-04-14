@@ -11,7 +11,7 @@ const ALL_MODULES_MAP = {
   accessories: 'Accessories',
   product_sales: 'Product Sales & Billing',
   purchase_inward: 'Purchase & Inward',
-  service_maintenance: 'Service & Maintenance',
+  service_maintenance: 'Service & Repairs (Approval Enabled)',
   payment_accounts: 'Payment Accounts',
   reports_analytics: 'Reports & Analytics'
 };
@@ -369,7 +369,7 @@ const TenantDetails = () => {
                </div>
 
                {/* Stat Card 5 */}
-               <div className="bg-gradient-to-br from-slate-800/80 to-slate-900/80 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 shadow-xl hover:border-slate-600 transition-colors md:col-span-2">
+               <div className="bg-gradient-to-br from-slate-800/80 to-slate-900/80 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 shadow-xl hover:border-slate-600 transition-colors">
                   <div className="flex justify-between items-start mb-4">
                      <div className="p-3 bg-cyan-500/10 rounded-2xl">
                         <svg className="w-8 h-8 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
@@ -378,6 +378,23 @@ const TenantDetails = () => {
                   </div>
                   <h4 className="text-4xl font-bold text-white mb-2 font-['Outfit']">{stats.bills}</h4>
                   <p className="text-slate-400 text-sm">Total sales bills processed</p>
+               </div>
+
+               {/* Stat Card 6: Service Jobs */}
+               <div className="bg-gradient-to-br from-slate-800/80 to-slate-900/80 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 shadow-xl hover:border-slate-600 transition-colors">
+                  <div className="flex justify-between items-start mb-4">
+                     <div className="p-3 bg-indigo-500/10 rounded-2xl">
+                        <svg className="w-8 h-8 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                     </div>
+                     <span className="text-xs font-bold text-indigo-400 bg-indigo-400/10 px-2 py-1 rounded-lg uppercase">Service</span>
+                  </div>
+                  <h4 className="text-4xl font-bold text-white mb-2 font-['Outfit'] flex items-end gap-2">
+                     {stats.serviceJobs || 0}
+                     {stats.pendingServiceJobs > 0 && (
+                        <span className="text-sm text-rose-400 font-bold mb-1">({stats.pendingServiceJobs} Pending)</span>
+                     )}
+                  </h4>
+                  <p className="text-slate-400 text-sm">Repair jobs & Maintenance</p>
                </div>
             </div>
          </div>

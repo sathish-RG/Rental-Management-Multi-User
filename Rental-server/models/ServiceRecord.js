@@ -138,13 +138,20 @@ serviceRecordSchema.set('toJSON', { virtuals: true });
 serviceRecordSchema.set('toObject', { virtuals: true });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const ServiceRecordProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('ServiceRecord', serviceRecordSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return serviceRecordSchema;
+
     const Model = getTenantModel('ServiceRecord', serviceRecordSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+ServiceRecordProxy.schema = serviceRecordSchema;
+module.exports = ServiceRecordProxy;

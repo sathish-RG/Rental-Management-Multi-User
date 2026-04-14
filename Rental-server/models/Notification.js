@@ -13,13 +13,20 @@ const notificationSchema = new mongoose.Schema({
 notificationSchema.index({ createdAt: -1 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const NotificationProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Notification', notificationSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return notificationSchema;
+
     const Model = getTenantModel('Notification', notificationSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+NotificationProxy.schema = notificationSchema;
+module.exports = NotificationProxy;

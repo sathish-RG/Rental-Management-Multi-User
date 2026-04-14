@@ -236,13 +236,20 @@ billSchema.path('billNumber').required(true, 'Bill number is required');
 
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const BillProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Bill', billSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return itemSchema;
+
     const Model = getTenantModel('Bill', billSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+BillProxy.schema = itemSchema;
+module.exports = BillProxy;

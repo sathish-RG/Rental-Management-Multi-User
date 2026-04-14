@@ -22,13 +22,20 @@ const rentalCategorySchema = new mongoose.Schema({
 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const RentalCategoryProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('RentalCategory', rentalCategorySchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return rentalCategorySchema;
+
     const Model = getTenantModel('RentalCategory', rentalCategorySchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+RentalCategoryProxy.schema = rentalCategorySchema;
+module.exports = RentalCategoryProxy;

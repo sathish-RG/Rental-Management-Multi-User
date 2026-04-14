@@ -6,6 +6,7 @@ const Customer = require('../models/Customer');
 const Bill = require('../models/Bill');
 const Rental = require('../models/Rental');
 const Product = require('../models/Product');
+const CustomerServiceJob = require('../models/CustomerServiceJob');
 const { ALL_MODULES } = require('../models/Tenant');
 
 // Generate JWT for master owner
@@ -333,7 +334,9 @@ exports.getTenantDetails = async (req, res) => {
       bills: 0,
       rentals: 0,
       activeRentals: 0,
-      products: 0
+      products: 0,
+      serviceJobs: 0,
+      pendingServiceJobs: 0
     };
     let usersList = [];
 
@@ -349,6 +352,8 @@ exports.getTenantDetails = async (req, res) => {
              stats.rentals = await Rental.countDocuments() || 0;
              stats.activeRentals = await Rental.countDocuments({ status: 'active' }) || 0;
              stats.products = await Product.countDocuments() || 0;
+             stats.serviceJobs = await CustomerServiceJob.countDocuments() || 0;
+             stats.pendingServiceJobs = await CustomerServiceJob.countDocuments({ jobStatus: 'awaiting_approval' }) || 0;
              resolve();
            } catch (err) {
              console.error('Tenant Context Stat Query Error:', err);

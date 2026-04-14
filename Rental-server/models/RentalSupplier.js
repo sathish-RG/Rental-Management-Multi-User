@@ -45,13 +45,20 @@ const rentalSupplierSchema = new mongoose.Schema({
 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const RentalSupplierProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('RentalSupplier', rentalSupplierSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return rentalSupplierSchema;
+
     const Model = getTenantModel('RentalSupplier', rentalSupplierSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+RentalSupplierProxy.schema = rentalSupplierSchema;
+module.exports = RentalSupplierProxy;

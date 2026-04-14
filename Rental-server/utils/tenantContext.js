@@ -26,8 +26,11 @@ const getTenantModel = (modelName, schema, collectionName) => {
   const connection = getTenantConnection();
   if (!connection) {
     // If there's no connection context, Mongoose requires a global model or throws.
-    // This catches stray operations outside request scope.
-    throw new Error(`Attempted to query model '${modelName}' outside a tenant context.`);
+    // We log detailed info to help debug why the context was lost.
+    const errorMsg = `Attempted to query model '${modelName}' outside a tenant context. ` +
+                     `This usually happens when an async operation loses its AsyncLocalStorage state.`;
+    console.error(`❌ [TenantContext Error] ${errorMsg}`);
+    throw new Error(errorMsg);
   }
 
   // Model might already be compiled on this specific tenant's connection cache

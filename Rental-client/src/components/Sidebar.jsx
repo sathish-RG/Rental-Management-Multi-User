@@ -86,7 +86,8 @@ const Sidebar = ({ onNavigate }) => {
         { to: "/payment-accounts", icon: "💳", label: "Payment Accounts" }
       ] : []),
       ...(hasService ? [
-        { to: "/service-maintenance", icon: "🔧", label: "Service & Maintenance" }
+        { to: "/service-maintenance", icon: "🔧", label: "Service & Maintenance" },
+        { to: "/service/jobs", icon: "🛠️", label: "Service & Repairs" }
       ] : []),
       ...(hasReportsAnalytics ? [
         { to: "/reports", icon: "📈", label: "Reports & Analytics" }

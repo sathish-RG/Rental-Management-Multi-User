@@ -37,6 +37,8 @@ import RentalCustomerDetails from './pages/rentals/RentalCustomerDetails'
 import VendorReports from './pages/VendorReports'
 import VendorProductManagement from './pages/VendorProductManagement'
 import Profile from './pages/Profile'
+import CustomerServiceJobs from './pages/CustomerServiceJobs'
+import CustomerServiceJobDetail from './pages/CustomerServiceJobDetail'
 import { useHasFeature, useFeatures } from './context/FeaturesContext'
 
 // Owner Admin Pages
@@ -115,6 +117,8 @@ const router = createBrowserRouter([
 
       // --- SERVICE & MAINTENANCE ---
       { path: '/service-maintenance', element: <ProtectedRoute><FeatureRoute feature="service_maintenance"><ServiceMaintenance /></FeatureRoute></ProtectedRoute> },
+      { path: '/service/jobs', element: <ProtectedRoute><FeatureRoute feature="service_maintenance"><CustomerServiceJobs /></FeatureRoute></ProtectedRoute> },
+      { path: '/service/jobs/:id', element: <ProtectedRoute><FeatureRoute feature="service_maintenance"><CustomerServiceJobDetail /></FeatureRoute></ProtectedRoute> },
     ]
   }
 ]);

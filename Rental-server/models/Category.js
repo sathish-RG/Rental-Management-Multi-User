@@ -48,13 +48,20 @@ categorySchema.pre('save', function(next) {
 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const CategoryProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Category', categorySchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return categorySchema;
+
     const Model = getTenantModel('Category', categorySchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+CategoryProxy.schema = categorySchema;
+module.exports = CategoryProxy;

@@ -33,13 +33,20 @@ const accessorySchema = new mongoose.Schema({
 accessorySchema.index({ rentalProductId: 1 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const AccessoryProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Accessory', accessorySchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return accessorySchema;
+
     const Model = getTenantModel('Accessory', accessorySchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+AccessoryProxy.schema = accessorySchema;
+module.exports = AccessoryProxy;

@@ -52,13 +52,17 @@ userSchema.methods.matchPassword = async function (password) {
 };
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const UserProxy = new Proxy(function() {}, {
   construct(target, args) {
     const Model = getTenantModel('User', userSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return userSchema;
     const Model = getTenantModel('User', userSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
 });
+
+UserProxy.schema = userSchema;
+module.exports = UserProxy;

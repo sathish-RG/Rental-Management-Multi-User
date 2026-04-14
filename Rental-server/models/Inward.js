@@ -321,13 +321,20 @@ inwardSchema.set('toJSON', { virtuals: true });
 inwardSchema.set('toObject', { virtuals: true });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const InwardProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Inward', inwardSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return inwardItemSchema;
+
     const Model = getTenantModel('Inward', inwardSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+InwardProxy.schema = inwardItemSchema;
+module.exports = InwardProxy;

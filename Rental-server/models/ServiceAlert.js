@@ -46,13 +46,20 @@ serviceAlertSchema.index({ alertDate: 1 });
 serviceAlertSchema.index({ status: 1, severity: 1 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const ServiceAlertProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('ServiceAlert', serviceAlertSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return serviceAlertSchema;
+
     const Model = getTenantModel('ServiceAlert', serviceAlertSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+ServiceAlertProxy.schema = serviceAlertSchema;
+module.exports = ServiceAlertProxy;

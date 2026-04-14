@@ -91,13 +91,20 @@ accessoryInwardSchema.pre('validate', async function (next) {
 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const AccessoryInwardProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('AccessoryInward', accessoryInwardSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return accessoryInwardSchema;
+
     const Model = getTenantModel('AccessoryInward', accessoryInwardSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+AccessoryInwardProxy.schema = accessoryInwardSchema;
+module.exports = AccessoryInwardProxy;

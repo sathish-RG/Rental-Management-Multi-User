@@ -83,13 +83,20 @@ const rentalProductSchema = new mongoose.Schema({
 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const RentalProductProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('RentalProduct', rentalProductSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return rentalProductSchema;
+
     const Model = getTenantModel('RentalProduct', rentalProductSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+RentalProductProxy.schema = rentalProductSchema;
+module.exports = RentalProductProxy;

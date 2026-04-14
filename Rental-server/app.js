@@ -31,6 +31,7 @@ const accessoryRoutes = require('./routes/accessoryRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const serviceRecordRoutes = require('./routes/serviceRecordRoutes');
 const serviceAlertRoutes = require('./routes/serviceAlertRoutes');
+const customerServiceJobRoutes = require('./routes/customerServiceJobRoutes');
 const paymentAccountRoutes = require('./routes/paymentAccountRoutes');
 const supplierReportRoutes = require('./routes/supplierReportRoutes');
 const { scheduleNotificationCleanup } = require('./utils/notificationCleanup');
@@ -184,6 +185,7 @@ app.use('/api/accessory-inward', checkModuleEnabled('accessories'), accessoryInw
 // --- MODULE: Service & Maintenance ---
 app.use('/api/service-records', checkModuleEnabled('service_maintenance'), serviceRecordRoutes);
 app.use('/api/service-alerts', checkModuleEnabled('service_maintenance'), serviceAlertRoutes);
+app.use('/api/customer-service-jobs', checkModuleEnabled('service_maintenance'), customerServiceJobRoutes);
 
 // --- MODULE: Payment Accounts ---
 app.use('/api/payment-accounts', checkModuleEnabled('payment_accounts'), paymentAccountRoutes);
@@ -198,7 +200,8 @@ app.use((error, req, res, next) => {
   console.error('Server Error:', error);
   res.status(500).json({
     message: 'Something went wrong!',
-    error: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
+    error: error.message, // Always send error message for diagnostic purposes
+    stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
   });
 });
 const PORT = process.env.PORT || 5000;

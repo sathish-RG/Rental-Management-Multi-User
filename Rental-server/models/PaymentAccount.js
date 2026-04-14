@@ -64,13 +64,20 @@ const paymentAccountSchema = new mongoose.Schema({
 paymentAccountSchema.index({ status: 1, accountType: 1 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const PaymentAccountProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('PaymentAccount', paymentAccountSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return paymentAccountSchema;
+
     const Model = getTenantModel('PaymentAccount', paymentAccountSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+PaymentAccountProxy.schema = paymentAccountSchema;
+module.exports = PaymentAccountProxy;

@@ -44,13 +44,20 @@ const productBatchSchema = new mongoose.Schema({
 productBatchSchema.index({ product: 1, batchNumber: 1 }, { unique: true });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const ProductBatchProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('ProductBatch', productBatchSchema, 'product_batches');
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return productBatchSchema;
+
     const Model = getTenantModel('ProductBatch', productBatchSchema, 'product_batches');
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+ProductBatchProxy.schema = productBatchSchema;
+module.exports = ProductBatchProxy;

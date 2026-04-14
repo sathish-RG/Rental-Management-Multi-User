@@ -208,8 +208,8 @@ instance.interceptors.response.use(
         break;
 
       case 500:
-        console.error('Server Error: Please try again later');
-        toast.error('A server error occurred. Please try again later.');
+        console.error('Server Error (500):', data.error || data.message || 'Unknown error');
+        toast.error('A server error occurred. Please check the console for details.');
         break;
 
       default:

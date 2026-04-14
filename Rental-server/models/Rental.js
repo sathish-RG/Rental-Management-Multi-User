@@ -133,13 +133,20 @@ rentalSchema.pre('save', async function (next) {
 });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const RentalProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Rental', rentalSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return rentalSchema;
+
     const Model = getTenantModel('Rental', rentalSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+RentalProxy.schema = rentalSchema;
+module.exports = RentalProxy;

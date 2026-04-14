@@ -263,13 +263,20 @@ purchaseSchema.set('toJSON', { virtuals: true });
 purchaseSchema.set('toObject', { virtuals: true });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const PurchaseProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Purchase', purchaseSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return purchaseItemSchema;
+
     const Model = getTenantModel('Purchase', purchaseSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+PurchaseProxy.schema = purchaseItemSchema;
+module.exports = PurchaseProxy;

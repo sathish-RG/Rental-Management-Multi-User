@@ -162,13 +162,20 @@ productSchema.set('toJSON', { virtuals: true });
 productSchema.set('toObject', { virtuals: true });
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const ProductProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Product', productSchema, 'products');
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return productSchema;
+
     const Model = getTenantModel('Product', productSchema, 'products');
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+ProductProxy.schema = productSchema;
+module.exports = ProductProxy;

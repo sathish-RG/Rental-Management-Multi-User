@@ -58,13 +58,20 @@ supplierSchema.index({ name: 1, email: 1 });
 
 
 // --- TENANT PROXY --- 
-module.exports = new Proxy(function() {}, {
+const SupplierProxy = new Proxy(function() {}, {
+
   construct(target, args) {
     const Model = getTenantModel('Supplier', supplierSchema, undefined);
     return new Model(...args);
   },
   get(target, prop) {
+    if (prop === 'schema') return supplierSchema;
+
     const Model = getTenantModel('Supplier', supplierSchema, undefined);
     return typeof Model[prop] === 'function' ? Model[prop].bind(Model) : Model[prop];
   }
+
 });
+
+SupplierProxy.schema = supplierSchema;
+module.exports = SupplierProxy;
