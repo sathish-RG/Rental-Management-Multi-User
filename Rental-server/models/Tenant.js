@@ -13,6 +13,7 @@ const ALL_MODULES = [
   'product_sales',         // Product catalog, Bills, Sales Customers
   'purchase_inward',       // Purchase orders & Inward stock
   'service_maintenance',   // Service Records & Alerts
+  'service_repair',        // Customer-owned repair jobs
   'payment_accounts',      // Payment Accounts management
   'reports_analytics',     // Reports & Analytics
 ];

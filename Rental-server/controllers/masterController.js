@@ -81,7 +81,7 @@ exports.getAllTenants = async (req, res) => {
  * Create a new Tenant / Provision DB
  */
 exports.createTenant = async (req, res) => {
-  let { name, tenantId, dbName, adminUsername, adminEmail, adminPassword } = req.body;
+  let { name, tenantId, dbName, adminUsername, adminEmail, adminPassword, enabledModules } = req.body;
 
   try {
     const { Tenant } = await getMasterModels();
@@ -101,6 +101,7 @@ exports.createTenant = async (req, res) => {
       name,
       tenantId,
       dbName,
+      enabledModules,
       status: 'active'
     });
 
@@ -281,6 +282,7 @@ exports.getTenantModules = async (req, res) => {
 exports.updateTenantModules = async (req, res) => {
   const { tenantId } = req.params;
   const { enabledModules } = req.body;
+  console.log(`[updateTenantModules] Updating features for tenant ${tenantId}. Requested:`, enabledModules);
 
   if (!Array.isArray(enabledModules)) {
     return res.status(400).json({ message: 'enabledModules must be an array' });
@@ -289,6 +291,8 @@ exports.updateTenantModules = async (req, res) => {
   // Validate all module keys
   const invalidModules = enabledModules.filter(m => !ALL_MODULES.includes(m));
   if (invalidModules.length > 0) {
+    console.warn(`[updateTenantModules] Rejecting update for ${tenantId}. Invalid keys:`, invalidModules);
+    console.log('[updateTenantModules] Valid keys are:', ALL_MODULES);
     return res.status(400).json({ message: `Invalid module keys: ${invalidModules.join(', ')}` });
   }
 

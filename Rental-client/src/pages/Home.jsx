@@ -13,7 +13,8 @@ import billApiService from '../services/billApiService';
 import customerService from '../services/customerService';
 import rentalService from '../services/rentalService';
 import rentalProductService from '../services/rentalProductService';
-import rentalCustomerService from '../services/rentalCustomerService'; // Added import
+import rentalCustomerService from '../services/rentalCustomerService';
+import customerServiceJobService from '../services/customerServiceJobService';
 import RentalNotificationCard from '../components/RentalNotificationCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,6 +32,7 @@ const Home = () => {
   const hasRentalProducts = useHasFeature('rental_products');
   const hasRentalCustomers = useHasFeature('rental_customers');
   const hasProductSales = useHasFeature('product_sales');
+  const hasRepair = useHasFeature('service_repair');
 
   // Search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -237,7 +239,7 @@ const Home = () => {
         return fallback;
       });
 
-      const [products, customers, bills, stats, rentalStats, rentals, rentalNotifications, rentalProducts, billStats, rentalCustomers] = await Promise.all([
+      const [products, customers, bills, stats, rentalStats, rentals, rentalNotifications, rentalProducts, billStats, rentalCustomers, serviceStats, recentServiceJobs] = await Promise.all([
         hasProductSales ? safeFetch(productService.getAllProducts(), { products: [], pagination: { total: 0 } }) : Promise.resolve({ products: [], pagination: { total: 0 } }),
         hasProductSales ? safeFetch(customerService.getAllCustomers(), { customers: [], total: 0 }) : Promise.resolve({ customers: [], total: 0 }),
         hasProductSales ? safeFetch(billApiService.getAllBills(), { bills: [] }) : Promise.resolve({ bills: [] }),
@@ -247,9 +249,10 @@ const Home = () => {
         hasRentals ? safeFetch(rentalService.getRentalNotifications(), { notifications: [] }) : Promise.resolve({ notifications: [] }),
         hasRentalProducts ? safeFetch(rentalProductService.getAllRentalProducts(), { rentalProducts: [], total: 0 }) : Promise.resolve({ rentalProducts: [], total: 0 }),
         hasProductSales ? safeFetch(billApiService.getBillStats(), { totalPendingAmount: 0, pendingPayments: 0 }) : Promise.resolve({ totalPendingAmount: 0, pendingPayments: 0 }),
-        hasRentalCustomers ? safeFetch(rentalCustomerService.getAllRentalCustomers(), { rentalCustomers: [], total: 0 }) : Promise.resolve({ rentalCustomers: [], total: 0 })
+        hasRentalCustomers ? safeFetch(rentalCustomerService.getAllRentalCustomers(), { rentalCustomers: [], total: 0 }) : Promise.resolve({ rentalCustomers: [], total: 0 }),
+        hasRepair ? safeFetch(customerServiceJobService.getJobStats(), { totalJobs: 0, pendingApproval: 0, totalRevenue: 0 }) : Promise.resolve({ totalJobs: 0, pendingApproval: 0, totalRevenue: 0 }),
+        hasRepair ? safeFetch(customerServiceJobService.getJobs({ limit: 5 }), { jobs: [] }) : Promise.resolve({ jobs: [] })
       ]);
-
       const allProducts = Array.isArray(products.products) ? products.products : (Array.isArray(products) ? products : []);
       const allRentalProducts = Array.isArray(rentalProducts.rentalProducts) ? rentalProducts.rentalProducts : (Array.isArray(rentalProducts) ? rentalProducts : []);
 
@@ -307,7 +310,9 @@ const Home = () => {
         outOfStockProducts: combinedOutOfStock,
         rentalStats: rentalStats || { activeRentals: 0, completedRentals: 0, totalRevenue: 0 },
         recentRentals: (Array.isArray(rentals) ? rentals : []).slice(0, 5),
-        returnNotifications: (Array.isArray(rentalNotifications?.notifications) ? rentalNotifications.notifications : [])
+        returnNotifications: (Array.isArray(rentalNotifications?.notifications) ? rentalNotifications.notifications : []),
+        serviceStats: serviceStats || { totalJobs: 0, pendingApproval: 0, totalRevenue: 0 },
+        recentServiceJobs: recentServiceJobs?.jobs || recentServiceJobs || []
       };
     } catch (err) {
       console.error("fetchSuperAdminData error:", err);
@@ -515,107 +520,183 @@ const Home = () => {
       </div>
 
       {/* Rental Metrics */}
-      <Card className="border-border">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-xl flex items-center font-bold">
-            <div className="p-2 bg-primary/10 rounded-lg mr-3">
-              <Activity className="w-5 h-5 text-primary" />
-            </div>
-            Rental Operations
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-primary/30 transition-all">
-              <div className="flex items-start justify-between">
-                <div className="p-2 bg-primary/10 rounded-xl">
-                  <Activity className="w-5 h-5 text-primary" />
+      {hasRentals && (
+        <Card className="border-border">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-xl flex items-center font-bold">
+              <div className="p-2 bg-blue-500/10 rounded-lg mr-3">
+                <Activity className="w-5 h-5 text-blue-500" />
+              </div>
+              Rental Operations
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-primary/30 transition-all">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-primary/10 rounded-xl">
+                    <Activity className="w-5 h-5 text-primary" />
+                  </div>
+                  <TrendingUp className="w-4 h-4 text-emerald-500" />
                 </div>
-                <TrendingUp className="w-4 h-4 text-emerald-500" />
+                <div className="mt-4">
+                  <h3 className="text-3xl font-bold">{dashboardData.rentalStats?.activeRentals || 0}</h3>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Active Rentals</p>
+                </div>
               </div>
-              <div className="mt-4">
-                <h3 className="text-3xl font-bold">{dashboardData.rentalStats?.activeRentals || 0}</h3>
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Active Rentals</p>
-              </div>
-            </div>
 
-            <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-emerald-500/30 transition-all">
-              <div className="flex items-start justify-between">
-                <div className="p-2 bg-emerald-500/10 rounded-xl">
-                  <CheckCircle className="w-5 h-5 text-emerald-500" />
+              <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-emerald-500/30 transition-all">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-emerald-500/10 rounded-xl">
+                    <CheckCircle className="w-5 h-5 text-emerald-500" />
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-bold">{dashboardData.rentalStats?.completedRentals || 0}</h3>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Completed Rentals</p>
                 </div>
               </div>
-              <div className="mt-4">
-                <h3 className="text-3xl font-bold">{dashboardData.rentalStats?.completedRentals || 0}</h3>
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Completed Rentals</p>
-              </div>
-            </div>
 
-            <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-indigo-500/30 transition-all">
-              <div className="flex items-start justify-between">
-                <div className="p-2 bg-indigo-500/10 rounded-xl">
-                  <DollarSign className="w-5 h-5 text-indigo-500" />
+              <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-indigo-500/30 transition-all">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-indigo-500/10 rounded-xl">
+                    <DollarSign className="w-5 h-5 text-indigo-500" />
+                  </div>
+                  <TrendingUp className="w-4 h-4 text-emerald-500" />
                 </div>
-                <TrendingUp className="w-4 h-4 text-emerald-500" />
-              </div>
-              <div className="mt-4">
-                <h3 className="text-3xl font-bold">₹{(dashboardData.rentalStats?.totalRevenue || 0).toLocaleString()}</h3>
-                <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Rental Revenue</p>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-bold">₹{(dashboardData.rentalStats?.totalRevenue || 0).toLocaleString()}</h3>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Rental Revenue</p>
+                </div>
               </div>
             </div>
-          </div>
-        </CardContent>
-      </Card >
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Return Time Notifications */}
-      < Card className="border-border overflow-hidden" >
-        <CardHeader className="flex flex-row items-center justify-between pb-4">
-          <CardTitle className="text-xl flex items-center font-bold">
-            <div className="p-2 bg-destructive/10 rounded-lg mr-3">
-              <Clock className="w-5 h-5 text-destructive" />
-            </div>
-            Return Notifications
-            <span className="ml-3 px-2.5 py-1 text-[10px] font-bold rounded-full bg-destructive/10 text-destructive border border-destructive/20 uppercase tracking-widest">
-              {dashboardData.returnNotifications?.length || 0} Expiring
-            </span>
-          </CardTitle>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => window.location.href = '/rentals/active'}
-            className="text-primary hover:bg-primary/5"
-          >
-            View All
-            <Activity className="w-4 h-4 ml-1" />
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 scrollbar-premium">
-            {dashboardData.returnNotifications?.length > 0 ? (
-              dashboardData.returnNotifications.map((notification) => (
-                <div key={notification._id} className="premium-card p-4 bg-muted/30">
-                  <RentalNotificationCard
-                    notification={notification}
-                  />
-                </div>
-              ))
-            ) : (
-              <div className="text-center py-12 flex flex-col items-center justify-center bg-muted/20 rounded-2xl border-2 border-dashed border-border">
-                <div className="p-4 bg-background rounded-full shadow-sm mb-4">
-                  <CheckCircle className="w-10 h-10 text-emerald-500/30" />
-                </div>
-                <p className="text-lg font-bold text-foreground">No pending returns</p>
-                <p className="text-sm text-muted-foreground mt-1">All rentals are currently on schedule</p>
+      {/* Service & Repair Metrics */}
+      {hasRepair && (
+        <Card className="border-border">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-xl flex items-center font-bold">
+              <div className="p-2 bg-orange-500/10 rounded-lg mr-3">
+                <Settings className="w-5 h-5 text-orange-500" />
               </div>
-            )}
-          </div>
-        </CardContent>
-      </Card >
+              Service & Repair Operations
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-orange-500/30 transition-all">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-orange-500/10 rounded-xl">
+                    <Settings className="w-5 h-5 text-orange-500" />
+                  </div>
+                  <TrendingUp className="w-4 h-4 text-emerald-500" />
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-bold">{dashboardData.serviceStats?.totalJobs || 0}</h3>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Total Service Jobs</p>
+                </div>
+              </div>
+
+              <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-yellow-500/30 transition-all">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-yellow-500/10 rounded-xl">
+                    <Clock className="w-5 h-5 text-yellow-600" />
+                  </div>
+                  {dashboardData.serviceStats?.pendingApproval > 0 && (
+                    <span className="badge badge-destructive">Action Required</span>
+                  )}
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-bold">{dashboardData.serviceStats?.pendingApproval || 0}</h3>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Awaiting Approval</p>
+                </div>
+              </div>
+
+              <div className="bg-muted/30 p-5 rounded-2xl border border-border shadow-sm group hover:border-emerald-500/30 transition-all">
+                <div className="flex items-start justify-between">
+                  <div className="p-2 bg-emerald-500/10 rounded-xl">
+                    <DollarSign className="w-5 h-5 text-emerald-500" />
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-3xl font-bold">₹{(dashboardData.serviceStats?.totalRevenue || 0).toLocaleString()}</h3>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">Service Revenue</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Service Jobs Section */}
+      {hasRepair && (
+        <Card className="border-border overflow-hidden">
+          <CardHeader className="flex flex-row items-center justify-between pb-4">
+            <CardTitle className="text-xl flex items-center font-bold">
+              <div className="p-2 bg-orange-500/10 rounded-lg mr-3">
+                <Settings className="w-5 h-5 text-orange-500" />
+              </div>
+              Recent Service Jobs
+            </CardTitle>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate('/service/jobs')}
+              className="text-primary hover:bg-primary/5"
+            >
+              View All
+              <ArrowRight className="w-4 h-4 ml-1" />
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2 scrollbar-premium">
+              {dashboardData.recentServiceJobs?.length > 0 ? (
+                dashboardData.recentServiceJobs.map((job) => (
+                  <div 
+                    key={job._id} 
+                    onClick={() => navigate(`/service/jobs/${job._id}`)}
+                    className="flex items-center justify-between p-4 bg-muted/30 hover:bg-muted/50 rounded-2xl border border-border transition-all group cursor-pointer"
+                  >
+                    <div className="flex items-center space-x-4 min-w-0">
+                      <div className="p-3 bg-card rounded-xl border border-border group-hover:scale-110 transition-transform shadow-sm">
+                        <Settings className="w-6 h-6 text-orange-500" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-foreground truncate">{job.jobId} - {job.productName}</p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {job.customerName || job.customerId?.name || 'Walk-in'} • {new Date(job.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className={cn(
+                        "badge",
+                        job.jobStatus === 'completed' ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" :
+                        job.jobStatus === 'awaiting_approval' ? "bg-rose-500/10 text-rose-400 border-rose-400/20 anima-pulse" :
+                        "bg-blue-500/10 text-blue-500 border-blue-500/20"
+                      )}>
+                        {job.jobStatus?.replace('_', ' ')}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-12 flex flex-col items-center justify-center bg-muted/20 rounded-2xl border-2 border-dashed border-border">
+                  <p className="text-sm font-bold opacity-50">No service jobs yet</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Inventory & Low Stock Sections */}
-      < div className="grid grid-cols-1 lg:grid-cols-3 gap-8" >
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Low Stock Attention */}
-        < Card className="border-destructive/20 bg-destructive/5" >
+        <Card className="border-destructive/20 bg-destructive/5">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
             <CardTitle className="text-lg flex items-center font-bold text-destructive">
               <AlertTriangle className="w-5 h-5 mr-3" />
@@ -654,10 +735,10 @@ const Home = () => {
               )}
             </div>
           </CardContent>
-        </Card >
+        </Card>
 
         {/* Out of Stock */}
-        < Card className="border-destructive/20 bg-destructive/5" >
+        <Card className="border-destructive/20 bg-destructive/5">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
             <CardTitle className="text-lg flex items-center font-bold text-destructive">
               <XCircle className="w-5 h-5 mr-3" />
@@ -693,10 +774,10 @@ const Home = () => {
               ))}
             </div>
           </CardContent>
-        </Card >
+        </Card>
 
         {/* Available Inventory */}
-        < Card className="border-emerald-500/20 bg-emerald-500/5" >
+        <Card className="border-emerald-500/20 bg-emerald-500/5">
           <CardHeader className="flex flex-row items-center justify-between pb-4">
             <CardTitle className="text-lg flex items-center font-bold text-emerald-600">
               <Package className="w-5 h-5 mr-3" />
@@ -729,9 +810,9 @@ const Home = () => {
               ))}
             </div>
           </CardContent>
-        </Card >
-      </div >
-    </div >
+        </Card>
+      </div>
+    </div>
   );
 
   const renderStockManagerDashboard = () => (

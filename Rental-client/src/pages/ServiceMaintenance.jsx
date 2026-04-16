@@ -3,6 +3,9 @@ import { Plus, Search, Filter, Wrench, AlertCircle, CheckCircle, Clock, DollarSi
 import serviceRecordService from '../services/serviceRecordService';
 import rentalInventoryItemService from '../services/rentalInventoryItemService';
 import ServiceRecordForm from '../components/ServiceRecordForm';
+import { useSelector } from 'react-redux';
+import { selectUser } from '../redux/features/auth/loginSlice';
+import { toast } from 'react-toastify';
 
 const ServiceMaintenance = () => {
     const [services, setServices] = useState([]);
@@ -11,6 +14,9 @@ const ServiceMaintenance = () => {
     const [success, setSuccess] = useState('');
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [editingService, setEditingService] = useState(null);
+    const [actionLoading, setActionLoading] = useState(false);
+    const user = useSelector(selectUser);
+    const isSuperAdmin = user?.role === 'superadmin';
 
     // Stats
     const [stats, setStats] = useState({
@@ -77,6 +83,20 @@ const ServiceMaintenance = () => {
             search: ''
         });
         setTimeout(() => fetchServices(), 100);
+    };
+
+    const handleApprove = async (id) => {
+        if (!window.confirm('Are you sure you want to approve this service record? This will include it in reports and analytics.')) return;
+        try {
+            setActionLoading(id);
+            await serviceRecordService.approveServiceRecord(id);
+            toast.success('Service record approved successfully');
+            fetchServices();
+        } catch (err) {
+            toast.error(err.message);
+        } finally {
+            setActionLoading(false);
+        }
     };
 
     const getStatusBadge = (status) => {
@@ -285,6 +305,7 @@ const ServiceMaintenance = () => {
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Technician</th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Cost</th>
                                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Status</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Approval</th>
                                     <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase">Actions</th>
                                 </tr>
                             </thead>
@@ -320,6 +341,25 @@ const ServiceMaintenance = () => {
                                         </td>
                                         <td className="px-4 py-3 text-sm">
                                             {getStatusBadge(service.serviceStatus)}
+                                        </td>
+                                        <td className="px-4 py-3 text-sm">
+                                            {service.isApproved ? (
+                                                <span className="px-2 py-1 rounded text-[10px] font-black uppercase bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                                                    Approved
+                                                </span>
+                                            ) : isSuperAdmin ? (
+                                                <button
+                                                    disabled={actionLoading === service._id}
+                                                    onClick={() => handleApprove(service._id)}
+                                                    className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-[10px] font-black uppercase transition-all flex items-center gap-1 shadow-sm active:scale-95 disabled:opacity-50"
+                                                >
+                                                    {actionLoading === service._id ? '...' : 'Approve'}
+                                                </button>
+                                            ) : (
+                                                <span className="px-2 py-1 rounded text-[10px] font-black uppercase bg-gray-100 text-gray-500 dark:bg-slate-700 dark:text-slate-400">
+                                                    Pending
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-sm text-right">
                                             {service.serviceStatus !== 'completed' && (

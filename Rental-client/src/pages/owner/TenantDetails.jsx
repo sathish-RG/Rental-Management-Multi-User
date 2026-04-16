@@ -11,7 +11,8 @@ const ALL_MODULES_MAP = {
   accessories: 'Accessories',
   product_sales: 'Product Sales & Billing',
   purchase_inward: 'Purchase & Inward',
-  service_maintenance: 'Service & Repairs (Approval Enabled)',
+  service_maintenance: 'Service & Maintenance (Internal)',
+  service_repair: 'Service & Repairs (Customer)',
   payment_accounts: 'Payment Accounts',
   reports_analytics: 'Reports & Analytics'
 };

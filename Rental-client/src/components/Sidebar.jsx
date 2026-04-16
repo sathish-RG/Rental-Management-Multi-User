@@ -20,7 +20,8 @@ const Sidebar = ({ onNavigate }) => {
   const hasAccessories = useHasFeature('accessories');
   const hasProductSales = useHasFeature('product_sales');
   const hasPurchaseInward = useHasFeature('purchase_inward');
-  const hasService = useHasFeature('service_maintenance');
+  const hasMaintenance = useHasFeature('service_maintenance');
+  const hasRepair = useHasFeature('service_repair');
   const hasPayment = useHasFeature('payment_accounts');
   const hasReportsAnalytics = useHasFeature('reports_analytics');
 
@@ -85,9 +86,12 @@ const Sidebar = ({ onNavigate }) => {
       ...(hasPayment ? [
         { to: "/payment-accounts", icon: "💳", label: "Payment Accounts" }
       ] : []),
-      ...(hasService ? [
-        { to: "/service-maintenance", icon: "🔧", label: "Service & Maintenance" },
-        { to: "/service/jobs", icon: "🛠️", label: "Service & Repairs" }
+      ...(hasMaintenance ? [
+        { to: "/service-maintenance", icon: "🔧", label: "Service & Maintenance" }
+      ] : []),
+      ...(hasRepair ? [
+        { to: "/service/jobs", icon: "🛠️", label: "Service & Repairs" },
+        { to: "/service/customers", icon: "👥", label: "Service Customers" }
       ] : []),
       ...(hasReportsAnalytics ? [
         { to: "/reports", icon: "📈", label: "Reports & Analytics" }

@@ -364,15 +364,22 @@ exports.refreshToken = async (req, res) => {
 exports.getMyFeatures = async (req, res) => {
   try {
     const tenantId = req.headers['x-tenant-id'] || req.query.tenantId;
+    console.log('[getMyFeatures] Fetching modules for tenantId:', tenantId);
+    
     if (!tenantId) {
+      console.warn('[getMyFeatures] Missing tenantId in request headers/query');
       return res.status(400).json({ message: 'Tenant ID is required' });
     }
     const masterDb = await connectMasterDB();
     const Tenant = masterDb.model('Tenant');
     const tenant = await Tenant.findOne({ tenantId });
+    
     if (!tenant) {
+      console.warn(`[getMyFeatures] Tenant not found for ID: ${tenantId}`);
       return res.status(404).json({ message: 'Tenant not found' });
     }
+
+    console.log(`[getMyFeatures] Success. Tenant "${tenant.name}" has modules:`, tenant.enabledModules);
     
     // We send back the configured enabledModules or an empty array as fallback
     res.status(200).json({ 

@@ -21,11 +21,16 @@ import CustomerReports from './CustomerReports';
 import AnalyticsReports from './AnalyticsReports';
 import ServiceReports from './ServiceReports';
 import ProductPnLReport from './ProductPnLReport';
+import { useHasFeature } from '../../context/FeaturesContext';
 
 const Reports = () => {
     const location = useLocation();
     const initialTab = location.state?.activeTab || 'analytics';
     const [activeTab, setActiveTab] = useState(initialTab);
+
+    const hasMaintenance = useHasFeature('service_maintenance');
+    const hasRepair = useHasFeature('service_repair');
+    const hasServiceAccess = hasMaintenance || hasRepair;
 
     const tabs = [
         { id: 'analytics', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -33,7 +38,7 @@ const Reports = () => {
         { id: 'rentals', label: 'Rentals', icon: <TrendingUp className="w-4 h-4" /> },
         { id: 'inventory', label: 'Inventory', icon: <Package className="w-4 h-4" /> },
         { id: 'customers', label: 'Customers', icon: <Users className="w-4 h-4" /> },
-        { id: 'service', label: 'Service', icon: <Wrench className="w-4 h-4" /> },
+        ...(hasServiceAccess ? [{ id: 'service', label: 'Service', icon: <Wrench className="w-4 h-4" /> }] : []),
         { id: 'product-pnl', label: 'Product P&L', icon: <PieChart className="w-4 h-4" /> }
     ];
 

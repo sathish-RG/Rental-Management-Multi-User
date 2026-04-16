@@ -18,19 +18,21 @@ export const FeaturesProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const reduxToken = useSelector(selectToken);
 
-  const fetchFeatures = useCallback(async () => {
+  const fetchFeatures = useCallback(async (explicitToken, explicitTenantId) => {
     // Skip for owner pages
     if (window.location.pathname.startsWith('/owner')) {
+      console.log('[FeaturesContext] Owner path detected, skipping feature fetch.');
       setEnabledModules([]);
       setLoading(false);
       return;
     }
 
-    // Read token directly from localStorage for reliability on page reload
-    const token = localStorage.getItem('token');
-    const tenantId = localStorage.getItem('tenantId');
+    // Use explicit values if provided (e.g. during login), otherwise fallback to localStorage
+    const token = explicitToken || localStorage.getItem('token');
+    const tenantId = (explicitTenantId || localStorage.getItem('tenantId'))?.trim()?.toLowerCase();
 
     if (!token || !tenantId) {
+      console.log('[FeaturesContext] Missing token or tenantId, can\'t fetch features.', { hasToken: !!token, tenantId });
       setEnabledModules([]);
       setLoading(false);
       return;
@@ -38,6 +40,7 @@ export const FeaturesProvider = ({ children }) => {
 
     try {
       setLoading(true);
+      console.log(`[FeaturesContext] Fetching features for tenantId: "${tenantId}"`);
       const res = await instance.get('/auth/features', {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -47,8 +50,14 @@ export const FeaturesProvider = ({ children }) => {
 
       if (res.data.success) {
         const modules = res.data.enabledModules;
-        console.log('[FeaturesContext] Loaded modules:', modules);
+        console.log('[FeaturesContext] Loaded modules successfully:', modules);
+        // Show an alert if service_repair is missing but we're debugging
+        if (!modules.includes('service_repair')) {
+          console.warn('[FeaturesContext] service_repair module is missing from enabledModules list!');
+        }
         setEnabledModules(Array.isArray(modules) ? modules : []);
+      } else {
+        console.warn('[FeaturesContext] API returned success:false', res.data);
       }
     } catch (err) {
       console.error('[FeaturesContext] Failed to load feature flags:', err?.response?.data || err.message);

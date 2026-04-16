@@ -354,7 +354,7 @@ exports.getServiceAnalytics = async (req, res) => {
     try {
         const { startDate, endDate } = req.query;
 
-        const dateFilter = {};
+        const dateFilter = { isApproved: true };
         if (startDate || endDate) {
             dateFilter.serviceDate = {};
             if (startDate) dateFilter.serviceDate.$gte = new Date(startDate);
@@ -462,7 +462,7 @@ exports.getCostAnalysis = async (req, res) => {
     try {
         const { startDate, endDate, groupBy = 'month' } = req.query;
 
-        const dateFilter = {};
+        const dateFilter = { isApproved: true };
         if (startDate || endDate) {
             dateFilter.serviceDate = {};
             if (startDate) dateFilter.serviceDate.$gte = new Date(startDate);
@@ -514,6 +514,43 @@ exports.getCostAnalysis = async (req, res) => {
         console.error('Error fetching cost analysis:', err);
         res.status(500).json({
             message: 'Failed to fetch cost analysis',
+            error: err.message
+        });
+    }
+};
+
+// Approve service record
+exports.approveServiceRecord = async (req, res) => {
+    try {
+        if (req.user.role !== 'superadmin') {
+            return res.status(403).json({ message: 'Only owners can approve service records' });
+        }
+
+        const { id } = req.params;
+        const record = await ServiceRecord.findById(id);
+
+        if (!record) {
+            return res.status(404).json({ message: 'Service record not found' });
+        }
+
+        if (record.isApproved) {
+            return res.status(400).json({ message: 'Record is already approved' });
+        }
+
+        record.isApproved = true;
+        record.approvedBy = req.user._id;
+        record.approvalDate = Date.now();
+
+        await record.save();
+
+        res.status(200).json({
+            message: 'Service record approved successfully',
+            record: await record.populate('approvedBy', 'name email')
+        });
+    } catch (err) {
+        console.error('Error approving service record:', err);
+        res.status(500).json({
+            message: 'Failed to approve service record',
             error: err.message
         });
     }

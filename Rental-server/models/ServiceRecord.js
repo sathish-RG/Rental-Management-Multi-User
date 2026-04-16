@@ -98,6 +98,17 @@ const serviceRecordSchema = new mongoose.Schema({
         type: String,
         trim: true
     },
+    isApproved: {
+        type: Boolean,
+        default: false
+    },
+    approvedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User'
+    },
+    approvalDate: {
+        type: Date
+    },
     createdBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',

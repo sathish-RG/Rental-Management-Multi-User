@@ -18,6 +18,7 @@ const CustomerServiceJobDetail = () => {
     const [loading, setLoading] = useState(true);
     const [showEditForm, setShowEditForm] = useState(false);
     const [statusUpdating, setStatusUpdating] = useState(false);
+    const [printTitle, setPrintTitle] = useState('Job Card');
     const user = useSelector(selectUser);
 
     const fetchJobData = async () => {
@@ -89,7 +90,9 @@ const CustomerServiceJobDetail = () => {
     const currentStatusIndex = STATUS_FLOW.indexOf(job.jobStatus);
 
     return (
-        <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <>
+        {/* --- WEB INTERFACE (Hidden on Print) --- */}
+        <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 print:hidden">
             {/* Navigation Header */}
             <div className="flex items-center justify-between">
                 <button
@@ -114,10 +117,23 @@ const CustomerServiceJobDetail = () => {
                         <Trash2 className="w-5 h-5 text-red-500" />
                     </button>
                     <button
-                        onClick={() => window.print()}
+                        onClick={() => {
+                            setPrintTitle('Job Card');
+                            setTimeout(() => window.print(), 50);
+                        }}
+                        className="flex items-center gap-2 px-4 py-2.5 bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 font-bold rounded-xl hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-all"
+                        title="Print Job Card"
+                    >
+                        <Printer className="w-5 h-5" /> Job Card
+                    </button>
+                    <button
+                        onClick={() => {
+                            setPrintTitle('Service Invoice');
+                            setTimeout(() => window.print(), 50);
+                        }}
                         className="flex items-center gap-2 px-6 py-2.5 bg-primary text-white font-black rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all"
                     >
-                        <Printer className="w-5 h-5" /> Print Job Card
+                        <FileText className="w-5 h-5" /> Print Invoice
                     </button>
                 </div>
             </div>
@@ -370,6 +386,146 @@ const CustomerServiceJobDetail = () => {
                 />
             )}
         </div>
+
+        {/* --- PRINT INTERFACE (Hidden on Web) --- */}
+        <div className="hidden print:block max-w-[21cm] mx-auto bg-white p-8 text-black font-sans">
+            {/* Print Header */}
+            <div className="flex justify-between items-start border-b-4 border-gray-900 pb-6 mb-8">
+                <div>
+                    <h1 className="text-5xl font-black uppercase text-gray-900 tracking-tighter mb-2">{printTitle}</h1>
+                    <p className="text-gray-600 font-bold text-lg">Service & Repair Center</p>
+                    <p className="text-gray-500 text-sm mt-1">Professional Electronics & Hardware Repair</p>
+                </div>
+                <div className="text-right flex flex-col gap-1">
+                    <p className="text-2xl font-bold text-gray-900">#{job._id.slice(-8).toUpperCase()}</p>
+                    <p className="text-gray-600 font-medium">Date: {new Date().toLocaleDateString()}</p>
+                    <div className="inline-block px-3 py-1 bg-gray-100 border border-gray-300 rounded mt-2 text-sm font-bold uppercase">
+                        {job.jobStatus.replace('_', ' ')}
+                    </div>
+                </div>
+            </div>
+
+            {/* Print Grid Data */}
+            <div className="grid grid-cols-2 gap-12 mb-8">
+                {/* Customer Info */}
+                <div>
+                    <h3 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-3 border-b border-gray-200 pb-2">Customer Details</h3>
+                    <div className="text-gray-800 space-y-1">
+                        <p className="text-xl font-bold">{job.customerId?.name || job.walkInCustomer?.name}</p>
+                        <p className="font-medium text-gray-600">{job.customerId?.phone || job.walkInCustomer?.phone}</p>
+                        {job.customerId?.email && <p className="text-gray-600">{job.customerId.email}</p>}
+                    </div>
+                </div>
+                
+                {/* Product Info */}
+                <div>
+                    <h3 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-3 border-b border-gray-200 pb-2">Equipment Details</h3>
+                    <div className="grid grid-cols-2 gap-y-3 text-sm pt-1">
+                        <span className="text-gray-500 font-bold">Product:</span>
+                        <span className="font-medium text-gray-900">{job.productName}</span>
+                        
+                        <span className="text-gray-500 font-bold">Brand/Model:</span>
+                        <span className="font-medium text-gray-900">{job.productBrand || 'N/A'} {job.productModel || ''}</span>
+                        
+                        <span className="text-gray-500 font-bold">Serial Number:</span>
+                        <span className="font-mono text-gray-800">{job.serialNumber || 'N/A'}</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Problem & Diagnosis */}
+            <div className="mb-10 bg-gray-50 p-6 border border-gray-200 rounded-xl space-y-4">
+                <div>
+                    <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest mb-1">Reported Issue</h3>
+                    <p className="text-gray-900 font-medium italic">"{job.problemDescription}"</p>
+                </div>
+                {job.diagnosis && (
+                    <div className="pt-4 border-t border-gray-200">
+                        <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest mb-1">Diagnosis / Checks</h3>
+                        <p className="text-gray-800">{job.diagnosis}</p>
+                    </div>
+                )}
+                {job.workDone && (
+                    <div className="pt-4 border-t border-gray-200">
+                        <h3 className="text-xs font-black text-gray-500 uppercase tracking-widest mb-1">Work Done</h3>
+                        <p className="text-gray-800">{job.workDone}</p>
+                    </div>
+                )}
+            </div>
+
+            {/* Financial Details */}
+            <div className="mb-10">
+                <h3 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-4 border-b-2 border-gray-900 pb-2">Parts & Labor Breakdown</h3>
+                <table className="w-full text-left border-collapse">
+                    <thead>
+                        <tr className="border-b-2 border-gray-300">
+                            <th className="py-3 px-2 text-gray-500 font-black uppercase tracking-widest text-[10px]">Description</th>
+                            <th className="py-3 px-2 text-center text-gray-500 font-black uppercase tracking-widest text-[10px] w-24">Qty</th>
+                            <th className="py-3 px-2 text-right text-gray-500 font-black uppercase tracking-widest text-[10px] w-32">Unit Price</th>
+                            <th className="py-3 px-2 text-right text-gray-500 font-black uppercase tracking-widest text-[10px] w-32">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                        {job.partsUsed.map((part, i) => (
+                            <tr key={i}>
+                                <td className="py-4 px-2 text-gray-800 font-bold">{part.partName}</td>
+                                <td className="py-4 px-2 text-center text-gray-600">{part.quantity}</td>
+                                <td className="py-4 px-2 text-right text-gray-600">₹{(part.partCost || 0).toLocaleString()}</td>
+                                <td className="py-4 px-2 text-right text-gray-900 font-black">₹{((part.partCost || 0) * (part.quantity || 1)).toLocaleString()}</td>
+                            </tr>
+                        ))}
+                        {job.laborCost > 0 && (
+                            <tr>
+                                <td className="py-4 px-2 text-gray-800 font-bold">Service & Labor Charges</td>
+                                <td className="py-4 px-2 text-center text-gray-600">-</td>
+                                <td className="py-4 px-2 text-right text-gray-600">-</td>
+                                <td className="py-4 px-2 text-right text-gray-900 font-black">₹{(job.laborCost || 0).toLocaleString()}</td>
+                            </tr>
+                        )}
+                        {(!job.partsUsed.length && !job.laborCost) && (
+                            <tr>
+                                <td colSpan="4" className="py-8 text-center text-gray-400 italic">No charges added yet.</td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            {/* Summary Box */}
+            <div className="flex justify-end mb-16 mt-8">
+                <div className="w-2/3 md:w-1/2 border-2 border-gray-900 rounded-xl p-6 bg-gray-50">
+                    <div className="flex justify-between items-center mb-2">
+                        <span className="text-gray-600 font-bold uppercase tracking-widest text-xs">Subtotal</span>
+                        <span className="text-gray-900 font-bold">₹{(job.actualCost || 0).toLocaleString()}</span>
+                    </div>
+                    {/* Expandable for taxes if needed in the future */}
+                    <div className="flex justify-between items-center mt-4 pt-4 border-t border-gray-300">
+                        <span className="text-xl font-black text-gray-900 uppercase tracking-widest">Total Amount</span>
+                        <span className="text-3xl font-black text-gray-900">₹{(job.actualCost || 0).toLocaleString()}</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Footer / Signatures */}
+            <div className="grid grid-cols-2 gap-16 mt-16 pb-8">
+                <div className="text-center pt-8 border-t border-gray-300">
+                    <p className="text-gray-800 font-black uppercase tracking-widest text-xs mb-1">Customer Signature</p>
+                    <p className="text-gray-400 text-[10px]">I acknowledge receipt and agree to terms.</p>
+                </div>
+                <div className="text-center pt-8 border-t border-gray-300">
+                    <p className="text-gray-800 font-black uppercase tracking-widest text-xs mb-1">Authorized Signatory</p>
+                    <p className="text-gray-400 text-[10px]">For Service & Repair Center</p>
+                </div>
+            </div>
+
+            {/* Terms Footer */}
+            <div className="mt-8 text-[10px] text-gray-400 text-center border-t border-gray-100 pt-6 font-medium">
+                <p>1. Parts replaced carry standard warranty as per manufacturer. Labor is non-refundable.</p>
+                <p>2. Goods left over 30 days post-repair are subject to disposal or storage fees.</p>
+                <p className="mt-2 font-bold text-gray-500">Thank you for choosing us for your service needs!</p>
+            </div>
+        </div>
+        </>
     );
 };
 

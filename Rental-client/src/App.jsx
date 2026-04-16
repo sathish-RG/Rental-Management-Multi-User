@@ -39,6 +39,8 @@ import VendorProductManagement from './pages/VendorProductManagement'
 import Profile from './pages/Profile'
 import CustomerServiceJobs from './pages/CustomerServiceJobs'
 import CustomerServiceJobDetail from './pages/CustomerServiceJobDetail'
+import ServiceCustomers from './pages/ServiceCustomers'
+import ServiceCustomerDetails from './pages/ServiceCustomerDetails'
 import { useHasFeature, useFeatures } from './context/FeaturesContext'
 
 // Owner Admin Pages
@@ -115,10 +117,12 @@ const router = createBrowserRouter([
       { path: '/rentals/products/:productId/accessories', element: <ProtectedRoute><FeatureRoute feature="accessories"><ManageAccessories /></FeatureRoute></ProtectedRoute> },
       { path: '/rentals/selling-accessories', element: <ProtectedRoute><FeatureRoute feature="accessories"><SellingAccessories /></FeatureRoute></ProtectedRoute> },
 
-      // --- SERVICE & MAINTENANCE ---
+      // --- SERVICE & REPAIR ---
       { path: '/service-maintenance', element: <ProtectedRoute><FeatureRoute feature="service_maintenance"><ServiceMaintenance /></FeatureRoute></ProtectedRoute> },
-      { path: '/service/jobs', element: <ProtectedRoute><FeatureRoute feature="service_maintenance"><CustomerServiceJobs /></FeatureRoute></ProtectedRoute> },
-      { path: '/service/jobs/:id', element: <ProtectedRoute><FeatureRoute feature="service_maintenance"><CustomerServiceJobDetail /></FeatureRoute></ProtectedRoute> },
+      { path: '/service/jobs', element: <ProtectedRoute><FeatureRoute feature="service_repair"><CustomerServiceJobs /></FeatureRoute></ProtectedRoute> },
+      { path: '/service/jobs/:id', element: <ProtectedRoute><FeatureRoute feature="service_repair"><CustomerServiceJobDetail /></FeatureRoute></ProtectedRoute> },
+      { path: '/service/customers', element: <ProtectedRoute><FeatureRoute feature="service_repair"><ServiceCustomers /></FeatureRoute></ProtectedRoute> },
+      { path: '/service/customers/:id', element: <ProtectedRoute><FeatureRoute feature="service_repair"><ServiceCustomerDetails /></FeatureRoute></ProtectedRoute> },
     ]
   }
 ]);

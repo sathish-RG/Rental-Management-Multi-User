@@ -63,7 +63,7 @@ const Login = () => {
         toast.success('Login successful 🎉');
 
         // Fetch feature modules immediately after login
-        await refetchFeatures();
+        await refetchFeatures(token, tenantId.trim().toLowerCase());
 
         // Get the redirect path from location state or default to '/'
         const from = location.state?.from?.pathname || '/';

@@ -3,6 +3,20 @@ import axios from 'axios';
 import { toast } from 'react-toastify';
 import { useNavigate, Link } from 'react-router-dom';
 
+const ALL_MODULES = [
+  { id: 'rentals_core', label: 'Rentals Core' },
+  { id: 'rental_products', label: 'Rental Products & Inventory' },
+  { id: 'rental_suppliers', label: 'Rental Suppliers' },
+  { id: 'rental_customers', label: 'Rental Customers' },
+  { id: 'accessories', label: 'Accessories' },
+  { id: 'product_sales', label: 'Product Sales & Billing' },
+  { id: 'purchase_inward', label: 'Purchase & Inward' },
+  { id: 'service_maintenance', label: 'Service & Maintenance (Internal)' },
+  { id: 'service_repair', label: 'Service & Repairs (Customer)' },
+  { id: 'payment_accounts', label: 'Payment Accounts' },
+  { id: 'reports_analytics', label: 'Reports & Analytics' }
+];
+
 const OwnerDashboard = () => {
   const [tenants, setTenants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -13,20 +27,15 @@ const OwnerDashboard = () => {
   const navigate = useNavigate();
 
   // Create form state
-  const [formData, setFormData] = useState({ name: '', tenantId: '', dbName: '', adminUsername: '', adminEmail: '', adminPassword: '' });
-
-  const ALL_MODULES = [
-    { id: 'rentals_core', label: 'Rentals Core' },
-    { id: 'rental_products', label: 'Rental Products & Inventory' },
-    { id: 'rental_suppliers', label: 'Rental Suppliers' },
-    { id: 'rental_customers', label: 'Rental Customers' },
-    { id: 'accessories', label: 'Accessories' },
-    { id: 'product_sales', label: 'Product Sales & Billing' },
-    { id: 'purchase_inward', label: 'Purchase & Inward' },
-    { id: 'service_maintenance', label: 'Service & Maintenance' },
-    { id: 'payment_accounts', label: 'Payment Accounts' },
-    { id: 'reports_analytics', label: 'Reports & Analytics' }
-  ];
+  const [formData, setFormData] = useState({ 
+    name: '', 
+    tenantId: '', 
+    dbName: '', 
+    adminUsername: '', 
+    adminEmail: '', 
+    adminPassword: '',
+    enabledModules: ALL_MODULES.map(m => m.id)
+  });
 
   // Axios instance for master api with token
   const masterApi = axios.create({
@@ -70,7 +79,15 @@ const OwnerDashboard = () => {
       if (res.data.success) {
         toast.success("Tenant Provisioned Successfully!");
         setShowModal(false);
-        setFormData({ name: '', tenantId: '', dbName: '', adminUsername: '', adminEmail: '', adminPassword: '' });
+        setFormData({ 
+          name: '', 
+          tenantId: '', 
+          dbName: '', 
+          adminUsername: '', 
+          adminEmail: '', 
+          adminPassword: '',
+          enabledModules: ALL_MODULES.map(m => m.id)
+        });
         fetchTenants(); // refresh list
       }
     } catch (error) {
@@ -214,10 +231,17 @@ const OwnerDashboard = () => {
               {tenants.map(tenant => (
                 <tr key={tenant._id} className="border-b border-slate-700/50 hover:bg-slate-700/20 transition-colors group">
                   <td className="p-6 font-medium text-white">
-                    <Link to={`/owner/tenant/${tenant.tenantId}`} className="hover:text-indigo-400 hover:underline transition-colors flex items-center gap-2">
-                       {tenant.name}
-                       <svg className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                    </Link>
+                    <div className="flex flex-col">
+                      <Link to={`/owner/tenant/${tenant.tenantId}`} className="hover:text-indigo-400 hover:underline transition-colors flex items-center gap-2">
+                        {tenant.name}
+                        <svg className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                      </Link>
+                      <div className="flex gap-1 mt-1 font-['Inter']">
+                         {tenant.enabledModules?.includes('service_maintenance') && <span title="Internal Maintenance" className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>}
+                         {tenant.enabledModules?.includes('service_repair') && <span title="Customer Repairs" className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>}
+                         <span className="text-[9px] text-slate-500 ml-1 font-medium leading-none">{tenant.enabledModules?.length || 0} features active</span>
+                      </div>
+                    </div>
                   </td>
                   <td className="p-6"><span className="px-3 py-1 bg-slate-900 text-indigo-400 rounded-lg font-mono text-sm border border-slate-700">{tenant.tenantId}</span></td>
                   <td className="p-6 text-slate-400 text-sm font-mono">{tenant.dbName}</td>
@@ -291,6 +315,31 @@ const OwnerDashboard = () => {
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">Database Name (Optional)</label>
                 <input type="text" className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-sm" placeholder="Leave blank to auto-generate" value={formData.dbName} onChange={e => setFormData({...formData, dbName: e.target.value})} />
+              </div>
+
+              <div className="border-t border-slate-700 my-4 pt-4">
+                <h4 className="text-sm font-bold text-indigo-400 mb-4 uppercase tracking-wider">Initial Features</h4>
+                <div className="grid grid-cols-2 gap-3 max-h-48 overflow-y-auto pr-2">
+                  {ALL_MODULES.map(mod => (
+                    <label key={mod.id} className="flex items-center space-x-2 text-xs text-slate-400 bg-slate-900 p-2 rounded-lg border border-slate-700 hover:bg-slate-700 cursor-pointer transition-colors">
+                      <input 
+                        type="checkbox" 
+                        className="form-checkbox h-3.5 w-3.5 text-indigo-500 rounded border-slate-600 bg-slate-800"
+                        checked={formData.enabledModules.includes(mod.id)}
+                        onChange={(e) => {
+                           const checked = e.target.checked;
+                           setFormData(prev => ({
+                             ...prev,
+                             enabledModules: checked 
+                               ? [...prev.enabledModules, mod.id] 
+                               : prev.enabledModules.filter(m => m !== mod.id)
+                           }));
+                        }}
+                      />
+                      <span>{mod.label}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
 
               <div className="border-t border-slate-700 my-4 pt-4">

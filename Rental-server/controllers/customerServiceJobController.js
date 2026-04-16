@@ -1,5 +1,5 @@
 const CustomerServiceJob = require('../models/CustomerServiceJob');
-const RentalCustomer = require('../models/RentalCustomer');
+const ServiceCustomer = require('../models/ServiceCustomer');
 const User = require('../models/User');
 
 // Create a new service job
@@ -195,6 +195,9 @@ exports.updateJobStatus = async (req, res) => {
 // Approve a service job
 exports.approveJob = async (req, res) => {
     try {
+        if (req.user.role !== 'superadmin') {
+            return res.status(403).json({ message: 'Only owners can approve service jobs' });
+        }
         const job = await CustomerServiceJob.findById(req.params.id);
         
         if (!job) {
@@ -249,16 +252,29 @@ exports.deleteJob = async (req, res) => {
 // Get service job stats
 exports.getJobStats = async (req, res) => {
     try {
+        // Group by status for all jobs
         const stats = await CustomerServiceJob.aggregate([
             {
                 $group: {
                     _id: '$jobStatus',
                     count: { $sum: 1 },
-                    totalRevenue: { $sum: '$actualCost' }
+                    totalRevenue: { 
+                        $sum: { 
+                            $cond: [
+                                { $or: [{ $eq: ["$jobStatus", "ready"] }, { $eq: ["$jobStatus", "delivered"] }] }, 
+                                "$actualCost", 
+                                0 
+                            ] 
+                        } 
+                    }
                 }
             }
         ]);
 
+        // Count pending approval specifically
+        const pendingApprovalCount = await CustomerServiceJob.countDocuments({ isApproved: false });
+        
+        // Priority stats (all)
         const priorityStats = await CustomerServiceJob.aggregate([
             {
                 $group: {
@@ -274,9 +290,13 @@ exports.getJobStats = async (req, res) => {
         res.status(200).json({
             byStatus: stats,
             byPriority: priorityStats,
+            totalJobs,
+            totalRevenue,
+            pendingApproval: pendingApprovalCount,
             summary: {
                 totalJobs,
-                totalRevenue
+                totalRevenue,
+                pendingApproval: pendingApprovalCount
             }
         });
     } catch (err) {

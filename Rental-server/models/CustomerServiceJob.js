@@ -4,7 +4,7 @@ const { getTenantModel } = require('../utils/tenantContext');
 const customerServiceJobSchema = new mongoose.Schema({
     customerId: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'RentalCustomer',
+        ref: 'ServiceCustomer',
         required: false, // Changed from true to support walk-ins
         index: true
     },

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Save, Search, User, Package } from 'lucide-react';
-import rentalCustomerService from '../services/rentalCustomerService';
+import serviceCustomerService from '../services/serviceCustomerService';
 import customerServiceJobService from '../services/customerServiceJobService';
 import { toast } from 'react-toastify';
 
@@ -75,8 +75,8 @@ const CustomerServiceJobForm = ({ onClose, onSuccess, initialData = null }) => {
     useEffect(() => {
         const fetchCustomers = async () => {
             try {
-                const data = await rentalCustomerService.getAllRentalCustomers({ limit: 1000 });
-                setCustomers(data.rentalCustomers || []);
+                const data = await serviceCustomerService.getAllServiceCustomers({ limit: 1000 });
+                setCustomers(data.serviceCustomers || []);
             } catch (error) {
                 console.error('Error fetching customers:', error);
                 toast.error('Failed to load customers');

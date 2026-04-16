@@ -32,6 +32,7 @@ const reportRoutes = require('./routes/reportRoutes');
 const serviceRecordRoutes = require('./routes/serviceRecordRoutes');
 const serviceAlertRoutes = require('./routes/serviceAlertRoutes');
 const customerServiceJobRoutes = require('./routes/customerServiceJobRoutes');
+const serviceCustomerRoutes = require('./routes/serviceCustomerRoutes');
 const paymentAccountRoutes = require('./routes/paymentAccountRoutes');
 const supplierReportRoutes = require('./routes/supplierReportRoutes');
 const { scheduleNotificationCleanup } = require('./utils/notificationCleanup');
@@ -182,10 +183,13 @@ app.use('/api/accessories', checkModuleEnabled('accessories'), accessoryRoutes);
 const accessoryInwardRoutes = require('./routes/accessoryInwardRoutes');
 app.use('/api/accessory-inward', checkModuleEnabled('accessories'), accessoryInwardRoutes);
 
-// --- MODULE: Service & Maintenance ---
+// --- MODULE: Service & Maintenance (Internal) ---
 app.use('/api/service-records', checkModuleEnabled('service_maintenance'), serviceRecordRoutes);
 app.use('/api/service-alerts', checkModuleEnabled('service_maintenance'), serviceAlertRoutes);
-app.use('/api/customer-service-jobs', checkModuleEnabled('service_maintenance'), customerServiceJobRoutes);
+
+// --- MODULE: Service & Repair (Customer) ---
+app.use('/api/service-customers', checkModuleEnabled('service_repair'), serviceCustomerRoutes);
+app.use('/api/customer-service-jobs', checkModuleEnabled('service_repair'), customerServiceJobRoutes);
 
 // --- MODULE: Payment Accounts ---
 app.use('/api/payment-accounts', checkModuleEnabled('payment_accounts'), paymentAccountRoutes);

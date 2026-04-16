@@ -10,7 +10,8 @@ const {
     getItemServiceHistory,
     getServiceAnalytics,
     getUpcomingMaintenance,
-    getCostAnalysis
+    getCostAnalysis,
+    approveServiceRecord
 } = require('../controllers/serviceRecordController');
 
 // All routes require authentication
@@ -22,6 +23,7 @@ router.get('/', allowRoles('superadmin', 'staff'), getServiceRecords);
 router.get('/:id', allowRoles('superadmin', 'staff'), getServiceRecordById);
 router.put('/:id', allowRoles('superadmin', 'staff'), updateServiceRecord);
 router.delete('/:id', allowRoles('superadmin'), deleteServiceRecord);
+router.patch('/:id/approve', allowRoles('superadmin'), approveServiceRecord);
 
 // Service History & Analytics
 router.get('/item/:itemId/history', allowRoles('superadmin', 'staff'), getItemServiceHistory);

@@ -109,6 +109,18 @@ const serviceRecordService = {
         } catch (error) {
             throw new Error(error.response?.data?.message || 'Failed to fetch cost analysis');
         }
+    },
+
+    /**
+     * Approve a service record
+     */
+    approveServiceRecord: async (id) => {
+        try {
+            const response = await axios.patch(`/service-records/${id}/approve`);
+            return response.data;
+        } catch (error) {
+            throw new Error(error.response?.data?.message || 'Failed to approve service record');
+        }
     }
 };
 
